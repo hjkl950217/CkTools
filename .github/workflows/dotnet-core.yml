@@ -9,6 +9,9 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
 
     steps:
     - uses: actions/checkout@v2
@@ -22,8 +25,13 @@ jobs:
       run: dotnet test CkTools/CkTools.sln
     - name: Build
       run: dotnet build CkTools/CkTools.sln --configuration Release --no-restore -o package
+    - name: NuGet Login
+      id: login
+      uses: NuGet/login@v1
+      with:
+        user: GTXCK
     - name: Push
-      run: dotnet nuget push "**/*.nupkg" -k '${{secrets.NUGETKEY}}' -s 'https://api.nuget.org/v3/index.json' --skip-duplicate
-    - name: Push Symbol 
-      run: dotnet nuget push "**/*.snupkg" -k '${{secrets.NUGETKEY}}' -s 'https://api.nuget.org/v3/index.json' --skip-duplicate
+      run: dotnet nuget push "**/*.nupkg" -k '${{ steps.login.outputs.NUGET_API_KEY }}' -s 'https://api.nuget.org/v3/index.json' --skip-duplicate
+    - name: Push Symbol
+      run: dotnet nuget push "**/*.snupkg" -k '${{ steps.login.outputs.NUGET_API_KEY }}' -s 'https://api.nuget.org/v3/index.json' --skip-duplicate
 
